@@ -30,7 +30,7 @@ namespace NanoverImd
             if (resource2texture.TryGetValue(resourceId, out Texture2D texture))
                 return texture;
 
-            texture = new Texture2D(2, 2);
+            texture = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
             resource2texture[resourceId] = texture;
 
             FetchTexture(resourceId, texture);
