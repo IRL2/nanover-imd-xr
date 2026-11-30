@@ -8940,6 +8940,9 @@ MonoBehaviour:
   rightHandedSimulationSpace: {fileID: 92531328}
   interactableScene: {fileID: 54429685}
   application: {fileID: 544060994}
+  DiscardVelocities: 1
+  DiscardForces: 1
+  ParticlesSubset: 
 --- !u!1 &441061809
 GameObject:
   m_ObjectHideFlags: 0

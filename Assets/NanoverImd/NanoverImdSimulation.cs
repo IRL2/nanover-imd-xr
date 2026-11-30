@@ -51,6 +51,11 @@ namespace NanoverImd
         [SerializeField]
         private NanoverImdApplication application;
 
+        [Header("Frame Options")]
+        public bool DiscardVelocities;
+        public bool DiscardForces;
+        public uint[] ParticlesSubset;
+
         public TrajectorySession Trajectory { get; } = new TrajectorySession();
         public MultiplayerSession Multiplayer { get; } = new MultiplayerSession();
 
@@ -178,6 +183,22 @@ namespace NanoverImd
                 var entry = await discovery.GetEntry(text);
                 await ConnectWebSocket(entry.info.ws ?? entry.info.wss);
             }
+        }
+
+        [ContextMenu("Resend Frame Options")]
+        private void SendConfig()
+        {
+            var message = new Message
+            {
+                ControlUpdate = new Dictionary<string, object>
+                {
+                    { "frame.discard_velocities", DiscardVelocities },
+                    { "frame.discard_forces", DiscardForces },
+                    { "frame.particles_subset", (ParticlesSubset?.Length ?? 0) > 0 ? ParticlesSubset : null },
+                }
+            };
+
+            SendWebsocketMessage(message);
         }
 
         public UniTask ConnectWebSocket(string address)

@@ -81,7 +81,10 @@ namespace WebSocketTypes
         [PropertyShape(Name = "command")]
         public CommandUpdate CommandUpdate;
 
-        public override string ToString() => $"Message(FrameUpdate={FrameUpdate}, StateUpdate={StateUpdate}, CommandUpdate={CommandUpdate})";
+        [PropertyShape(Name = "control")]
+        public Dictionary<string, object> ControlUpdate;
+
+        public override string ToString() => $"Message(FrameUpdate={FrameUpdate}, StateUpdate={StateUpdate}, CommandUpdate={CommandUpdate}, ControlUpdate={ControlUpdate})";
     }
 
     public interface WebSocketMessageSource
@@ -96,6 +99,7 @@ namespace WebSocketTypes
     [GenerateShapeFor(typeof(byte[]))]
     [GenerateShapeFor(typeof(byte[][]))]
     [GenerateShapeFor(typeof(object[]))]
+    [GenerateShapeFor(typeof(uint[]))]
     [GenerateShapeFor(typeof(HashSet<string>))]
     [GenerateShapeFor(typeof(List<object>))]
     [GenerateShapeFor(typeof(Message))]
