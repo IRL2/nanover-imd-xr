@@ -1,3 +1,4 @@
+using Nanover.Core;
 using Nanover.Core.Math;
 using Nanover.Core.Science;
 using Nanover.Frame;
@@ -31,6 +32,21 @@ namespace Nanover.Network.Frame
                 changes.MarkAsChanged(id);
             }
 
+            // recover position subsets
+            if (frame.ParticleSubsetIndexes is { } indexes && frame.ParticlePositionsSubset is { } positions)
+            {
+                if (frame.ParticlePositions is not { } original)
+                {
+                    original = new Vector3[frame.ParticleCount];
+                    frame.ParticlePositions = original;
+                }
+
+                for (int i = 0; i < indexes.Length; ++i)
+                    original[indexes[i]] = positions[i];
+
+                changes.MarkAsChanged(FrameData.ParticlePositionArrayKey);
+            }
+
             return (frame, changes);
         }
 
@@ -48,9 +64,12 @@ namespace Nanover.Network.Frame
 
                 [FrameData.ParticlePositionArrayKey] = (value) => Converters.BytesToVector3Array((byte[])value),
                 [FrameData.ParticleElementArrayKey] = (value) => Converters.BytesToElementArray((byte[])value),
-                [FrameData.ParticleResidueArrayKey] = (value) => Converters.BytesToUInt32((byte[])value),
+                [FrameData.ParticleResidueArrayKey] = (value) => Converters.BytesToUInt32Array((byte[])value),
                 [FrameData.ParticleColorArrayKey] = (value) => Converters.BytesToColorArray((byte[])value),
-                [FrameData.ResidueChainArrayKey] = (value) => Converters.BytesToUInt32((byte[])value),
+                [FrameData.ResidueChainArrayKey] = (value) => Converters.BytesToUInt32Array((byte[])value),
+
+                [FrameData.ParticleSubsetArrayKey] = (value) => Converters.BytesToUInt32Array((byte[]) value),
+                [FrameData.ParticlePositionSubsetArrayKey] = (value) => Converters.BytesToVector3Array((byte[]) value),
 
                 [FrameData.ParticleNameArrayKey] = (value) => ((object[])value).Cast<string>().ToArray(),
                 [FrameData.ResidueNameArrayKey] = (value) => ((object[])value).Cast<string>().ToArray(),
@@ -68,7 +87,7 @@ namespace Nanover.Network.Frame
             return new LinearTransformation(axes[0], axes[1], axes[2]);
         }
 
-        public static UInt32[] BytesToUInt32(byte[] bytes)
+        public static UInt32[] BytesToUInt32Array(byte[] bytes)
         {
             var values = new UInt32[bytes.Length / sizeof(UInt32)];
 

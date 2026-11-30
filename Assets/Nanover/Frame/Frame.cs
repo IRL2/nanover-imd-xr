@@ -20,6 +20,9 @@ namespace Nanover.Frame
         public const string ParticleColorArrayKey = "particle.colors";
         public const string ParticleCountValueKey = "particle.count";
 
+        public const string ParticleSubsetArrayKey = "particle.subset";
+        public const string ParticlePositionSubsetArrayKey = "particle.positions.subset";
+
         public const string ResidueNameArrayKey = "residue.names";
         public const string ResidueIdArrayKey = "residue.ids";
         public const string ResidueChainArrayKey = "residue.chains";
@@ -48,6 +51,24 @@ namespace Nanover.Frame
         public Frame()
         {
             particles = new ParticleReferenceList(this);
+        }
+
+        /// <summary>
+        /// Indexes of particles included in subset arrays.
+        /// </summary>
+        public uint[] ParticleSubsetIndexes
+        {
+            get => Data.GetValueOrDefault<uint[]>(FrameData.ParticleSubsetArrayKey);
+            set => Data[FrameData.ParticleSubsetArrayKey] = value;
+        }
+
+        /// <summary>
+        /// A subset of particle position updates corresponding to indexes in ParticleSubsetIndexes.
+        /// </summary>
+        public Vector3[] ParticlePositionsSubset
+        {
+            get => Data.GetValueOrDefault<Vector3[]>(FrameData.ParticlePositionSubsetArrayKey);
+            set => Data[FrameData.ParticlePositionSubsetArrayKey] = value;
         }
 
         /// <summary>
