@@ -33,7 +33,13 @@ namespace Nanover.Network.Frame
             }
 
             // recover position subsets
-            if (frame.ParticleSubsetIndexes is { } indexes && frame.ParticlePositionsSubset is { } positions)
+            bool useSubsets = changes.HasChanged(FrameData.ParticleSubsetArrayKey)
+                || changes.HasChanged(FrameData.ParticlePositionSubsetArrayKey);
+
+            if (
+                useSubsets
+                && frame.ParticleSubsetIndexes is { } indexes 
+                && frame.ParticlePositionsSubset is { } positions)
             {
                 if (frame.ParticlePositions is not { } original)
                 {
