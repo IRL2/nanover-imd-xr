@@ -380,8 +380,9 @@ namespace NanoverImd
 
         private void SetStage(string stage)
         {
+            if (Stage != stage)
+                Debug.Log($"Voice chat: {stage}");
             Stage = stage;
-            Debug.Log($"Voice chat: {stage}");
         }
 
         private static void OnParticipantAdded(VivoxParticipant participant)
