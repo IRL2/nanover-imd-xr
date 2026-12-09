@@ -448,7 +448,7 @@ namespace NanoverImd
             OnMessage = null;
 
             pendingCommands.Clear();
-            ManipulableParticles.ClearAllGrabs();
+            ManipulableParticles?.ClearAllGrabs();
 
             Trajectory.CloseClient();
             Multiplayer.CloseClient();

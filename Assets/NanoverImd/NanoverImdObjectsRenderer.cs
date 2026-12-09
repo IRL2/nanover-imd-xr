@@ -103,14 +103,23 @@ namespace NanoverImd
             );
         }
 
-        private ShapeMesh GetShapeTemplate(string shape)
-        {
-            return shapeMeshes.FirstOrDefault(mesh => mesh.shape == shape) ?? shapeMeshes[0];
-        }
-
         private LineMaterial GetLineTemplate(string type)
         {
             return lineMaterials.FirstOrDefault(template => template.type == type) ?? lineMaterials[0];
+        }
+
+        private Dictionary<Color, Material> color2shapeMaterial = new Dictionary<Color, Material>();
+        private Dictionary<string, ShapeMesh> shapeIndex = new Dictionary<string, ShapeMesh>();
+
+        private Material GetShapeColorMaterial(Color color)
+        {
+            if (color2shapeMaterial.TryGetValue(color, out var material))
+                return material;
+
+            material = new Material(shapeTemplate.sharedMaterial);
+            material.color = color;
+            color2shapeMaterial[color] = material;
+            return material;
         }
 
         private void UpdateRendering()
@@ -143,6 +152,10 @@ namespace NanoverImd
             var camera = Camera.main;
             var scale = Math.Abs(transform.lossyScale.x);
 
+            shapeIndex.Clear();
+            foreach (var shapemesh in shapeMeshes)
+                shapeIndex[shapemesh.shape] = shapemesh;
+
             shapeObjects.MapConfig(application.Simulation.Multiplayer.Shapes.Values, UpdateShape);
             lineObjects.MapConfig(application.Simulation.Multiplayer.Lines.Values, UpdateLine);
             labelObjects.MapConfig(application.Simulation.Multiplayer.Labels.Values, UpdateLabel);
@@ -150,12 +163,12 @@ namespace NanoverImd
 
             void UpdateShape(MultiplayerObjectShape shape, Renderer model)
             {
-                var template = GetShapeTemplate(shape.Shape);
+                var template = shapeIndex[shape.Shape];
                 model.sharedMaterial = template.material;
                 model.GetComponent<MeshFilter>().sharedMesh = template.mesh;
                 model.transform.localPosition = shape.Position;
                 model.transform.localScale = Vector3.one * shape.Size;
-                model.material.color = shape.Color;
+                model.sharedMaterial = GetShapeColorMaterial(shape.Color);
 
                 transforms.Reparent(model.transform, shape.Parent);
 

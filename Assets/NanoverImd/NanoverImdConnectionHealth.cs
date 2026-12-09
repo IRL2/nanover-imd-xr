@@ -37,6 +37,8 @@ namespace NanoverImd
             }
         }
 
+        private Dictionary<string, object> healthDict = new Dictionary<string, object>();
+
         private void Update()
         {
             UpdateSuggestedParameters();
@@ -50,13 +52,13 @@ namespace NanoverImd
             {
                 var id = simulation.Multiplayer.AccessToken;
 
-                simulation.Multiplayer.SetSharedState($"report.connection.health.{id}", new Dictionary<string, object>
-                {
-                    { "frame", Frame },
-                    { "state", State },
-                    { "rtt", RTT },
-                    { "fps", FPS },
-                });
+                healthDict.Clear();
+                healthDict["frame"] = Frame;
+                healthDict["state"] = State;
+                healthDict["rtt"] = RTT;
+                healthDict["fps"] = FPS;
+
+                simulation.Multiplayer.SetSharedState($"report.connection.health.{id}", healthDict);
             }
 
             int CheckTimes(IEnumerable<float> times)
