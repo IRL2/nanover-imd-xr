@@ -10,6 +10,9 @@ namespace Nanover.Frontend.Controllers
         private GameObject gizmo;
 
         [SerializeField]
+        private VrController.ControllerAnchor anchor;
+
+        [SerializeField]
         private int priority;
 
         [SerializeField]
@@ -45,13 +48,15 @@ namespace Nanover.Frontend.Controllers
             {
                 var dominant = (Controllers.DominantHand & inputSource) != InputDeviceCharacteristics.None || bothHands;
                 if (dominant)
-                    controller.InstantiateCursorGizmo(gizmo);
-                else
-                    controller.InstantiateCursorGizmo(null);
-                if (dominant)
+                {
+                    controller.InstantiateCursorGizmo(gizmo, anchor, true);
                     controller.RenderModel.SetColor(Color.white);
+                }
                 else
+                {
+                    controller.InstantiateCursorGizmo(null, anchor, true);
                     controller.RenderModel.SetColor(new Color(1f, 1f, 1f, 0.2f));
+                }
             }
         }
     }

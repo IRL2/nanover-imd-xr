@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using Cysharp.Threading.Tasks;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Assertions;
 
@@ -6,31 +7,34 @@ namespace NanoverImd.UI.Scene
 {
     public class ManualConnect : MonoBehaviour
     {
+        private const string AddressKey = "nanover.manual.address";
+
         [SerializeField]
         private NanoverImdApplication application;
         [SerializeField]
-        private TMP_Text hostInputField;
-        [SerializeField]
-        private TMP_Text portInput;
-    
+        private TMP_Text addressInputField;
+
         private void Start()
         {
             Assert.IsNotNull(application);
-            Assert.IsNotNull(hostInputField);
-            Assert.IsNotNull(portInput);
+            Assert.IsNotNull(addressInputField);
+
+            var lastAddress = PlayerPrefs.GetString(AddressKey, "");
+            if (!string.IsNullOrWhiteSpace(lastAddress))
+                addressInputField.text = lastAddress;
         }
 
-        /// <summary>
-        /// Called from the UI button to tell the application to connect
-        /// to remote services.
-        /// </summary>
         public void ConnectToServer()
         {
-            var port = portInput.text.Length > 0
-                     ? (int?) int.Parse(portInput.text)
-                     : null;
+            var address = addressInputField.text;
 
-            application.Connect(hostInputField.text, port, port);
+            if (!string.IsNullOrWhiteSpace(address))
+            {
+                PlayerPrefs.SetString(AddressKey, address.Trim());
+                PlayerPrefs.Save();
+            }
+
+            application.Simulation.ConnectAddressOrCode(address).Forget();
         }
     }
 }

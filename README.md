@@ -1,6 +1,6 @@
 # Nanover iMD
 
-Interactive Molecular Dynamics (iMD) in VR, an application built with the NanoVer
+Interactive Molecular Dynamics (iMD) in XR, an application built with the NanoVer
 framework.
 
 This repository is maintained by the Intangible Realities Laboratory at the University of Santiago de Compostela,
@@ -8,7 +8,7 @@ and distributed under the [MIT](LICENSE) license.
 See [the list of contributors](CONTRIBUTORS.md) for the individual authors of the project.
 
 # Run the latest release build
-* Download the [latest builds](https://github.com/IRL2/nanover-imd/releases).
+* Download the [latest builds](https://github.com/IRL2/nanover-imd-xr/releases).
 * Extract the downloaded zip file.
 
 * In the extracted directory,
@@ -24,10 +24,10 @@ See [the list of contributors](CONTRIBUTORS.md) for the individual authors of th
 
 * Install Anaconda
 * Open the "Anaconda Powershell Prompt" to enter the commands in the following instructions
-* Create a conda environment (here we call the environment "nanover"): `conda create -n nanover "python>3.11"`
+* Create a conda environment (here we call the environment "nanover"): `conda create -n nanover "python>3.12"`
 * Activate the conda environment: `conda activate nanover`
-* Install the NanoVer IMD package: `conda install -c irl nanover-imd`
-* Run the command `NanoverImd`
+* Install the NanoVer IMD package: `conda install irl::nanover-imd-xr`
+* Run the command `nanover-imd-xr`
 
 # Installation for Development
 
@@ -37,20 +37,16 @@ See [the list of contributors](CONTRIBUTORS.md) for the individual authors of th
 *  In Unity Hub, navigate to the **Projects** tab and click **Add** in the top right of Unity Hub.
 *  Select the folder which you downloaded the repository to.
 *  Install the version of Unity that Unity Hub tells you is required for this project.
+*  Open the project in Unity and click "Restore Packages" in the NuGet menu.
 
 Once open in Unity, the main Unity scene can be found in `NanoverImd/Assets/NanoverImd Scene`.
 
 ## Citation, Credits and External Libraries
 
-If you find this project useful, please cite the following paper: 
+Any work that uses NanoVer should cite the following publications:
 
-M. O’Connor, S.J. Bennie, H.M. Deeks, A. Jamieson-Binnie, A.J. Jones, R.J. Shannon, R. Walters, T. Mitchell, A.J. Mulholland, D.R. Glowacki, [“Interactive molecular dynamics from quantum chemistry to drug binding: an open-source multi-person virtual reality framework”](https://aip.scitation.org/doi/10.1063/1.5092590), J. Chem Phys 150, 224703 (2019)
+> Stroud, H. J., Wonnacott, M. D., Barnoud, J., Roebuck Williams, R., Dhouioui, M., McSloy, A., Aisa, L., Toledo, L. E., Bates, P., Mulholland, A. J., & Glowacki, D. R. (2025). NanoVer Server: A Python Package for Serving Real-Time Multi-User Interactive Molecular Dynamics in Virtual Reality. *Journal of Open Source Software*, *10* (110), 8118. https://doi.org/10.21105/joss.08118
 
-This project has been made possible by the following projects. We gratefully thank them for their efforts, and suggest that you use and cite them:
+> Jamieson-Binnie, A. D., O’Connor, M. B., Barnoud, J., Wonnacott, M. D., Bennie, S. J., & Glowacki, D. R. (2020, August 17). Narupa iMD: A VR-Enabled Multiplayer Framework for Streaming Interactive Molecular Simulations. ACM SIGGRAPH 2020 Immersive Pavilion. SIGGRAPH ’20: Special Interest Group on Computer Graphics and Interactive Techniques Conference. https://doi.org/10.1145/3388536.3407891
 
-* [unity](https://unity.com/) - Development platform.
-* [TextMeshPro](https://docs.unity3d.com/Packages/com.unity.textmeshpro@2.1/manual/index.html) - Text rendering for Unity.
-* [gRPC](https://grpc.io/) (Apache v2) - Communication protocol.
-* The CIF file importer uses the *Chemical Component Dictionary* provided at http://www.wwpdb.org/data/ccd.
-* [icons8](https://icons8.com) - Provider of icons used in UI.
-* [NSubstitute](https://nsubstitute.github.io/) (BSD) - Mock testing framework.
+> O’Connor, M., Bennie, S. J., Deeks, H. M., Jamieson-Binnie, A., Jones, A. J., Shannon, R. J., Walters, R., Mitchell, T., Mulholland, A. J., & Glowacki, D. R. (2019). Interactive molecular dynamics from quantum chemistry to drug binding: an open-source multi-person virtual reality framework, *The Journal of Chemical Physics*, *150* (22), 224703. https://doi.org/10.1021/acs.jcim.0c01030

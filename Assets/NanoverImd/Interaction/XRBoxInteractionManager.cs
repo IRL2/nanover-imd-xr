@@ -85,13 +85,16 @@ namespace NanoverImd.Interaction
             var controllerPoser = controller.GripPose;
             manipulator = new AttemptableManipulator(controllerPoser, AttemptGrabSpace);
 
-            button = characteristics.WrapUsageAsButton(CommonUsages.gripButton, () => controllerManager.CurrentInputMode == targetMode);
+            button = characteristics.WrapUsageAsButton(CommonUsages.gripButton, () => controllerManager.CurrentInputMode == targetMode && gameObject.activeInHierarchy);
             button.Pressed += manipulator.AttemptManipulation;
             button.Released += manipulator.EndActiveManipulation;
         }
 
         private IActiveManipulation AttemptGrabSpace(UnitScaleTransformation grabberPose)
         {
+            if (simulation.InLocalPlayback)
+                return null;
+
             // there is presently only one grabbable space
             return simulation.ManipulableSimulationSpace.StartGrabManipulation(grabberPose);
         }

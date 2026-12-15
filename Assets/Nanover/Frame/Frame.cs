@@ -3,11 +3,38 @@ using JetBrains.Annotations;
 using Nanover.Core;
 using Nanover.Core.Math;
 using Nanover.Core.Science;
-using Nanover.Protocol.Trajectory;
 using UnityEngine;
 
 namespace Nanover.Frame
 {
+    public static class FrameData
+    {
+        public const string BondArrayKey = "bond.pairs";
+        public const string BondOrderArrayKey = "bond.orders";
+
+        public const string ParticlePositionArrayKey = "particle.positions";
+        public const string ParticleElementArrayKey = "particle.elements";
+        public const string ParticleTypeArrayKey = "particle.types";
+        public const string ParticleNameArrayKey = "particle.names";
+        public const string ParticleResidueArrayKey = "particle.residues";
+        public const string ParticleColorArrayKey = "particle.colors";
+        public const string ParticleCountValueKey = "particle.count";
+
+        public const string ParticleSubsetArrayKey = "particle.subset";
+        public const string ParticlePositionSubsetArrayKey = "particle.positions.subset";
+
+        public const string ResidueNameArrayKey = "residue.names";
+        public const string ResidueIdArrayKey = "residue.ids";
+        public const string ResidueChainArrayKey = "residue.chains";
+        public const string ResidueCountValueKey = "residue.count";
+
+        public const string ChainNameArrayKey = "chain.names";
+        public const string ChainCountValueKey = "chain.count";
+
+        public const string KineticEnergyValueKey = "energy.kinetic";
+        public const string PotentialEnergyValueKey = "energy.potential";
+    }
+
     /// <summary>
     /// A single Frame in a trajectory. It is a snapshot of a system, represented by a
     /// set of properties. These properties include particle positions, types and
@@ -24,6 +51,24 @@ namespace Nanover.Frame
         public Frame()
         {
             particles = new ParticleReferenceList(this);
+        }
+
+        /// <summary>
+        /// Indexes of particles included in subset arrays.
+        /// </summary>
+        public uint[] ParticleSubsetIndexes
+        {
+            get => Data.GetValueOrDefault<uint[]>(FrameData.ParticleSubsetArrayKey);
+            set => Data[FrameData.ParticleSubsetArrayKey] = value;
+        }
+
+        /// <summary>
+        /// A subset of particle position updates corresponding to indexes in ParticleSubsetIndexes.
+        /// </summary>
+        public Vector3[] ParticlePositionsSubset
+        {
+            get => Data.GetValueOrDefault<Vector3[]>(FrameData.ParticlePositionSubsetArrayKey);
+            set => Data[FrameData.ParticlePositionSubsetArrayKey] = value;
         }
 
         /// <summary>
@@ -115,7 +160,7 @@ namespace Nanover.Frame
         /// </summary>
         public int ParticleCount
         {
-            get => Data.GetValueOrDefault<int>(FrameData.ParticleCountValueKey);
+            get => Data.GetIntOrZero(FrameData.ParticleCountValueKey);
             set => Data[FrameData.ParticleCountValueKey] = value;
         }
         
@@ -133,7 +178,7 @@ namespace Nanover.Frame
         /// </summary>
         public int ResidueCount
         {
-            get => Data.GetValueOrDefault<int>(FrameData.ResidueCountValueKey);
+            get => Data.GetIntOrZero(FrameData.ResidueCountValueKey);
             set => Data[FrameData.ResidueCountValueKey] = value;
         }
         
@@ -142,7 +187,7 @@ namespace Nanover.Frame
         /// </summary>
         public int EntityCount
         {
-            get => Data.GetValueOrDefault<int>(FrameData.ChainCountValueKey);
+            get => Data.GetIntOrZero(FrameData.ChainCountValueKey);
             set => Data[FrameData.ChainCountValueKey] = value;
         }
 

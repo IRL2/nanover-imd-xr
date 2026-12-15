@@ -14,15 +14,26 @@ namespace Nanover.Frontend.UI
 
         private List<UiButton> children = new List<UiButton>();
 
-        public void AddItem(string name, Sprite icon, Action callback, string subtext = null)
+        public UiButton AddItem(string name, Sprite icon, Action callback, string subtext = null)
         {
             var button = CreateButton();
             children.Add(button);
             button.Text = name;
             button.Image = icon;
-            if (subtext != null)
-                button.Subtext = subtext;
+            button.Subtext = subtext ?? "";
             button.OnClick += callback;
+            return button;
+        }
+
+        public UiButton AddItem(string name, string emoji, Action callback, string subtext = null)
+        {
+            var button = CreateButton();
+            children.Add(button);
+            button.Text = name;
+            button.Emoji = emoji;
+            button.Subtext = subtext ?? "";
+            button.OnClick += callback;
+            return button;
         }
 
         private UiButton CreateButton()
@@ -42,6 +53,11 @@ namespace Nanover.Frontend.UI
             foreach (var child in children)
                 DestroyButton(child);
             children.Clear();
+        }
+
+        public int GetButtonCount()
+        {
+            return children.Count;
         }
     }
 }

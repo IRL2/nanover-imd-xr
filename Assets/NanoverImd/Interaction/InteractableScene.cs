@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using Nanover.Core.Math;
 using Nanover.Frontend.Controllers;
@@ -7,10 +6,8 @@ using Nanover.Frontend.Manipulation;
 using Nanover.Visualisation;
 using Nanover.Visualisation.Properties;
 using Nanover.Visualisation.Property;
-using NanoverImd;
 using NanoverImd.Selection;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace NanoverImd.Interaction
 {
@@ -38,6 +35,9 @@ namespace NanoverImd.Interaction
             Single,
             Residue
         }
+
+        public float InteractionRange = 0.40f;
+        public bool InteractWithHydrogens = true;
 
         [SerializeField]
         private InteractionTarget interactionTarget = InteractionTarget.Single;
@@ -86,6 +86,15 @@ namespace NanoverImd.Interaction
             hoveredParticles.Clear();
 
             interactedParticles.Value = pts.ToArray();
+
+            const string interactionRangeKey = "suggested.interaction.range";
+            const string interactionHydrogenKey = "suggested.interaction.hydrogens";
+
+            if (simulation.Multiplayer.GetSharedStateAsFloat(interactionRangeKey) is float range)
+                InteractionRange = range;
+
+            if (simulation.Multiplayer.GetSharedState(interactionHydrogenKey) is bool hydrogens)
+                InteractWithHydrogens = hydrogens;
         }
 
         public void HoverParticleGrab(Transformation grabberPose)
@@ -120,8 +129,8 @@ namespace NanoverImd.Interaction
 
             var particleIndex = GetClosestParticleToWorldPosition(
                 grabberPose.Position,
-                cutoff: scale * .25f,
-                includeHydrogens: interactionTarget == InteractionTarget.Residue
+                cutoff: scale * InteractionRange,
+                includeHydrogens: InteractWithHydrogens
             );
 
             return particleIndex;
@@ -181,22 +190,23 @@ namespace NanoverImd.Interaction
         {
             var position = transform.InverseTransformPoint(worldPosition);
 
-            var frame = frameSource.CurrentFrame;
-
-            if (frame?.ParticlePositions == null)
+            if (frameSource.CurrentFrame?.ParticlePositions is not { } positions
+             || frameSource.CurrentFrame?.ParticleElements is not { } elements)
                 return null;
 
             var bestSqrDistance = cutoff * cutoff;
             int? bestParticleIndex = null;
 
-            for (var i = 0; i < frame.ParticlePositions.Length; ++i)
+            var interactable = new bool[positions.Length];
+            visualisationScene.GetInteractable(interactable);
+
+            for (var i = 0; i < positions.Length; ++i)
             {
-                var particlePosition = frame.ParticlePositions[i];
+                var particlePosition = positions[i];
                 var sqrDistance = Vector3.SqrMagnitude(position - particlePosition);
 
-                var selection = visualisationScene.GetSelectionForParticle(i);
-                var isHydrogen = (frame.ParticleElements[i] == Nanover.Core.Science.Element.Hydrogen);
-                var isInteractable = (selection.Selection.InteractionMethod != ParticleSelection.InteractionMethodNone) && (includeHydrogens || !isHydrogen);
+                var isHydrogen = (elements[i] == Nanover.Core.Science.Element.Hydrogen);
+                var isInteractable = interactable[i] && (includeHydrogens || !isHydrogen);
 
                 if (isInteractable && sqrDistance < bestSqrDistance)
                 {

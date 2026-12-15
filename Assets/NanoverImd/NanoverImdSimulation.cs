@@ -1,10 +1,10 @@
+using Cysharp.Threading.Tasks;
 using Essd;
-using Nanover.Core.Async;
+using WebSocketTypes;
 using Nanover.Core.Math;
 using Nanover.Frontend.Manipulation;
-using Nanover.Grpc;
-using Nanover.Grpc.Multiplayer;
-using Nanover.Grpc.Trajectory;
+using Nanover.Network.Multiplayer;
+using Nanover.Network.Trajectory;
 using Nanover.Visualisation;
 using NanoverImd.Interaction;
 using Newtonsoft.Json.Linq;
@@ -13,22 +13,24 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
+using Nerdbank.MessagePack;
+
+using CommandArguments = System.Collections.Generic.Dictionary<string, object>;
+using CommandReturn = System.Collections.Generic.Dictionary<string, object>;
+using WebDiscovery;
+using NativeWebSocket;
+
+
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace NanoverImd
 {
-    public class NanoverImdSimulation : MonoBehaviour
+    using CommandCallback = System.Func<CommandArguments, CommandReturn>;
+
+    public class NanoverImdSimulation : MonoBehaviour, WebSocketMessageSource
     {
-        private const string TrajectoryServiceName = "trajectory";
-        private const string MultiplayerServiceName = "multiplayer";
-
-        private const string CommandRadiallyOrient = "multiuser/radially-orient-origins";
-
-        /// <summary>
-        /// The transform that represents the box that contains the simulation.
-        /// </summary>
-        [SerializeField]
-        private Transform simulationSpaceTransform;
-
         /// <summary>
         /// The transform that represents the actual simulation.
         /// </summary>
@@ -41,14 +43,31 @@ namespace NanoverImd
         [SerializeField]
         private NanoverImdApplication application;
 
+        [Header("Frame Options")]
+        public bool DiscardVelocities;
+        public bool DiscardForces;
+        public uint[] ParticlesSubset;
+
         public TrajectorySession Trajectory { get; } = new TrajectorySession();
         public MultiplayerSession Multiplayer { get; } = new MultiplayerSession();
 
         public ParticleInteractionCollection Interactions;
 
-        private Dictionary<string, GrpcConnection> channels
-            = new Dictionary<string, GrpcConnection>();
+        public bool Connected => websocket?.State == WebSocketState.Open;
 
+        public bool Running => Connected || playback != null;
+
+        public bool InLocalPlayback => playback != null;
+
+        /// <summary>
+        /// The address of the server this client is connected or connecting
+        /// to, as typed or looked up. Null when not connected to a server.
+        /// </summary>
+        public string ServerAddress { get; private set; }
+
+        private WebSocket websocket;
+        private NanoverRecordingPlayback playback;
+        
         /// <summary>
         /// The route through which simulation space can be manipulated with
         /// gestures to perform translation, rotation, and scaling.
@@ -63,39 +82,259 @@ namespace NanoverImd
 
         public SynchronisedFrameSource FrameSynchronizer { get; private set; }
 
-        public event Action ConnectionEstablished;
+        public event Action SessionOpened;
+        public event Action SessionClosed;
 
-        /// <summary>
-        /// Connect to the host address and attempt to open clients for the
-        /// trajectory and multiplayer services.
-        /// </summary>
-        public async Task Connect(string address,
-                                  int? trajectoryPort,
-                                  int? multiplayerPort = null)
+        public event Action<Message> OnMessage;
+
+        private MessagePackSerializer serializer;
+
+        private UniTask SendWebsocketMessage(Message message)
         {
-            await CloseAsync();
+            if (!Connected)
+            {
+                return UniTask.FromCanceled();
+            }
 
-            Task trajectory = Task.CompletedTask;
-            Task multiplayer = Task.CompletedTask;
+            var bytes = serializer.Serialize(message, Witness.ShapeProvider);
+            return websocket.Send(bytes).AsUniTask();
+        }
 
-            if (trajectoryPort.HasValue)
-                trajectory = Trajectory.OpenClient(GetChannel(address, trajectoryPort.Value));
-            
-            if (multiplayerPort.HasValue)
-                multiplayer = Multiplayer.OpenClient(GetChannel(address, multiplayerPort.Value));
+        private void OnWebSocketClose(WebSocketCloseCode code)
+        {
+            Close();
+        }
 
-            await Task.WhenAll(trajectory, multiplayer);
+        private float playbackTimeSinceMessage = 0;
+        public void ConnectRecordingReader(NanoverRecordingReader reader)
+        {
+            bool calibrated = false;
+            bool scene = false;
+            bool box = false;
+
+            Close();
 
             gameObject.SetActive(true);
+            SessionOpened?.Invoke();
+            Multiplayer.OpenClientFake();
 
-            ConnectionEstablished?.Invoke();
+            void CheckCalibrate()
+            {
+                if (calibrated)
+                    return;
+
+                if (scene && box)
+                {
+                    calibrated = true;
+                    application.RecalibrateToBoxAroundCamera();
+                }
+            }
+
+            playback = new NanoverRecordingPlayback(reader);
+            playback.PlaybackMessage += (message) =>
+            {
+                playbackTimeSinceMessage = 0;
+
+                if (message.FrameUpdate is { } frameUpdate)
+                {
+                    Trajectory.ReceiveFrameUpdate(frameUpdate);
+
+                    box = true;
+                    CheckCalibrate();
+                }
+
+                if (message.StateUpdate is { } stateUpdate)
+                {
+                    Multiplayer.ReceiveStateUpdate(stateUpdate);
+
+                    scene = true;
+                    CheckCalibrate();
+                }
+            };
+
+            playback.PlaybackReset += () =>
+            {
+                playbackTimeSinceMessage = 0;
+
+                Trajectory.Clear();
+                Multiplayer.Clear();
+            };
+
+            playback.Reset();
+        }
+
+        public async UniTask ConnectAddressOrCode(string text)
+        {
+            if (text.StartsWith("wss://") || text.StartsWith("ws://"))
+            {
+                await ConnectWebSocket(text);
+            }
+            else
+            {
+                var discovery = new Discovery { Host = "irl-discovery.onrender.com" };
+                var entry = await discovery.GetEntry(text);
+                await ConnectWebSocket(entry.info.ws ?? entry.info.wss);
+            }
+        }
+
+        [ContextMenu("Resend Frame Options")]
+        private void SendConfig()
+        {
+            var message = new Message
+            {
+                ControlUpdate = new Dictionary<string, object>
+                {
+                    { "frame.discard_velocities", DiscardVelocities },
+                    { "frame.discard_forces", DiscardForces },
+                    { "frame.particles_subset", (ParticlesSubset?.Length ?? 0) > 0 ? ParticlesSubset : null },
+                }
+            };
+
+            SendWebsocketMessage(message);
+        }
+
+        public UniTask ConnectWebSocket(string address)
+        {
+            Close();
+
+            ServerAddress = address;
+            websocket = new WebSocket(address);
+            
+            websocket.OnMessage += (bytes) =>
+            {
+                var message = serializer.Deserialize<Message>(bytes, Witness.ShapeProvider)!;
+                OnMessage?.Invoke(message);
+            };
+
+            Trajectory.OpenClient(this);
+            Multiplayer.OpenClient(this, SendWebsocketMessage);
+
+            websocket.OnOpen += () =>
+            {
+                gameObject.SetActive(true);
+                SessionOpened?.Invoke();
+
+                RefreshCommandRegistrations();
+            };
+
+            websocket.OnClose += OnWebSocketClose;
+
+            OnMessage += (Message message) =>
+            {
+                if (message.CommandUpdate is { } update)
+                    ReceiveWebSocketCommand(update);
+            };
+
+            return websocket.Connect().AsUniTask();
+        }
+
+        private Dictionary<string, CommandCallback> commandCallbacks = new Dictionary<string, CommandCallback>();
+        private Dictionary<string, CommandCallback> trueCallbacks = new Dictionary<string, CommandCallback>();
+
+        public void RegisterCommand(string name, CommandCallback callback, CommandArguments args = null)
+        {
+            commandCallbacks[name] = callback;
+
+            var message = new Message
+            {
+                CommandUpdate = new CommandUpdate
+                {
+                    Register = new CommandRegister
+                    {
+                        Name = name,
+                        Arguments = args,
+                    },
+                }
+            };
+
+            RefreshCommandRegistrations();
+        }
+
+        private void RefreshCommandRegistrations()
+        {
+            trueCallbacks.Clear();
+
+            foreach (var (name, callback) in commandCallbacks)
+            {
+                var trueName = $"{Multiplayer.AccessToken}/{name}";
+                trueCallbacks[trueName] = callback;
+
+                var message = new Message
+                {
+                    CommandUpdate = new CommandUpdate
+                    {
+                        Register = new CommandRegister
+                        {
+                            Name = trueName,
+                            Arguments = null,
+                        },
+                    }
+                };
+
+                SendWebsocketMessage(message);
+            }
+        }
+
+        private void FulfillRequest(CommandRequest request)
+        {
+            if (!trueCallbacks.TryGetValue(request.Name, out var callback))
+                return;
+
+            var result = callback(request.Arguments);
+
+            var message = new Message
+            {
+                CommandUpdate = new CommandUpdate
+                {
+                    Request = new CommandRequest { Id = request.Id, Name = request.Name },
+                    Response = result ?? new CommandReturn(),
+                }
+            };
+
+            SendWebsocketMessage(message);
+        }
+
+        private Dictionary<int, UniTaskCompletionSource<CommandReturn>> pendingCommands = new Dictionary<int, UniTaskCompletionSource<CommandReturn>>();
+
+        private void ReceiveWebSocketCommand(CommandUpdate update)
+        {
+            if (update.Response is { } && pendingCommands.Remove(update.Request.Id, out var source))
+                source.TrySetResult(update.Response.StringifyStructureKeys() as CommandArguments);
+            else if (update.Request is { })
+                FulfillRequest(update.Request);
+        }
+
+        private UniTask<CommandReturn> RunWebSocketCommand(string name, CommandArguments args = null)
+        {
+            var source = new UniTaskCompletionSource<CommandReturn>();
+
+            var id = UnityEngine.Random.Range(0, int.MaxValue);
+            pendingCommands[id] = source;
+
+            var message = new Message
+            {
+                CommandUpdate = new CommandUpdate
+                {
+                    Request = new CommandRequest
+                    {
+                        Name = name,
+                        Arguments = args,
+                        Id = id,
+                    },
+                }
+            };
+
+            SendWebsocketMessage(message);
+            return source.Task;
         }
 
         private void Awake()
         {
+            serializer = new MessagePackSerializer().WithDynamicObjectConverter();
+
             Interactions = new ParticleInteractionCollection(Multiplayer);
             
-            ManipulableSimulationSpace = new ManipulableScenePose(simulationSpaceTransform,
+            ManipulableSimulationSpace = new ManipulableScenePose(rightHandedSimulationSpace,
                                                                   Multiplayer,
                                                                   application.CalibratedSpace);
 
@@ -107,19 +346,49 @@ namespace NanoverImd
             if (FrameSynchronizer == null)
                 FrameSynchronizer = gameObject.AddComponent<SynchronisedFrameSource>();
             FrameSynchronizer.FrameSource = Trajectory;
+
+#if UNITY_EDITOR
+            // Unity crashes if we don't disconnect ASAP before leaving playmode (due to YAHH http I think)
+            EditorApplication.playModeStateChanged += (state) =>
+            {
+                if (state == PlayModeStateChange.ExitingPlayMode)
+                    Close();
+            };
+#endif
+        }
+
+        private void OnApplicationQuit()
+        {
+            Close();
+        }
+
+        private void OnDestroy()
+        {
+            Close();
+        }
+
+        public void Disconnect()
+        {
+            Close();
         }
 
         /// <summary>
         /// Connect to services as advertised by an ESSD service hub.
         /// </summary>
-        public async Task Connect(ServiceHub hub)
+        public void Connect(ServiceHub hub)
         {
             Debug.Log($"Connecting to {hub.Name} ({hub.Id})");
-
             var services = hub.Properties["services"] as JObject;
-            await Connect(hub.Address,
-                          GetServicePort(TrajectoryServiceName),
-                          GetServicePort(MultiplayerServiceName));
+
+            if (GetServicePort("ws") is int port)
+            {
+                var address = $"ws://{hub.Address}:{port}";
+                ConnectWebSocket(address).Forget();
+            }
+            else
+            {
+                throw new Exception("NO SERVER!");
+            }
 
             int? GetServicePort(string name)
             {
@@ -127,82 +396,129 @@ namespace NanoverImd
             }
         }
 
+        public void Connect(DiscoveryEntry entry)
+        {
+            var address = entry.info.ws ?? entry.info.wss;
+            Debug.Log($"Connecting to {entry.info.name} ({address})");
+            ConnectWebSocket(address).Forget();
+        }
+
         /// <summary>
         /// Run an ESSD search and connect to the first service found, or none
         /// if the timeout elapses without finding a service.
         /// </summary>
-        public async Task AutoConnect(int millisecondsTimeout = 1000)
+        public async UniTask AutoConnect(int millisecondsTimeout = 1000)
         {
             var client = new Client();
             var services = await Task.Run(() => client.SearchForServices(millisecondsTimeout));
             if (services.Count > 0)
-                await Connect(services.First());
+                Connect(services.First());
         }
 
         /// <summary>
         /// Close all sessions.
         /// </summary>
-        public async Task CloseAsync()
-        {
-            ManipulableParticles.ClearAllGrabs();
+        public void Close()
+        { 
+            if (this.websocket == null && playback == null)
+                return;
 
-            await Task.WhenAll(
-                Trajectory.CloseClient(), 
-                Multiplayer.CloseClient());
+            playback = null;
 
-            foreach (var channel in channels.Values)
+            var websocket = this.websocket;
+            this.websocket = null;
+            ServerAddress = null;
+
+            if (websocket!=null)
             {
-                await channel.CloseAsync();
+                websocket.OnClose -= OnWebSocketClose;
+                websocket.Close().AsUniTask().Forget();
             }
 
-            channels.Clear();
+            gameObject.SetActive(false);
 
-            if (this != null && gameObject != null)
-                gameObject.SetActive(false);
+            OnMessage = null;
+
+            pendingCommands.Clear();
+            ManipulableParticles?.ClearAllGrabs();
+
+            Trajectory.CloseClient();
+            Multiplayer.CloseClient();
+
+            SessionClosed?.Invoke();
         }
 
-        private GrpcConnection GetChannel(string address, int port)
+        private void Update()
         {
-            string key = $"{address}:{port}";
+            UpdateWebsocket();
+            UpdatePlayback();
+        }
 
-            if (!channels.TryGetValue(key, out var channel))
+        private void UpdateWebsocket()
+        {
+#if !UNITY_WEBGL || UNITY_EDITOR
+            websocket?.DispatchMessageQueue();
+#endif
+        }
+
+        private void UpdatePlayback()
+        {
+            const float maxDeltaTime = 1/20f;
+            const float maxMessageGap = 1/28f;
+
+            if (playback != null && !playback.IsPaused)
             {
-                channel = new GrpcConnection(address, port);
-                channels[key] = channel;
+                var dt = Mathf.Min(Time.deltaTime, maxDeltaTime);
+
+                playbackTimeSinceMessage += dt;
+                playback.AdvanceBySeconds(dt);
+
+                // skip over recording hitches
+                if (playbackTimeSinceMessage > maxMessageGap)
+                {
+                    playback.StepOneEntry();
+                }
             }
-
-            return channel;
         }
 
+        public UniTask<CommandReturn> RunCommand(string command, CommandArguments arguments = null)
+        {
+            if (!Connected)
+                return UniTask.FromCanceled<CommandReturn>();
 
-        private async void OnDestroy()
-        {
-            await CloseAsync();
-        }
-        
-        public void Disconnect()
-        {
-            _ = CloseAsync();
+            return RunWebSocketCommand(command, arguments);
         }
 
         public void PlayTrajectory()
         {
-            Trajectory.Play();
+            if (InLocalPlayback)
+                playback.Play();
+            else
+                RunCommand(TrajectorySession.CommandPlay);
         }
 
         public void PauseTrajectory()
         {
-            Trajectory.Pause();
+            if (InLocalPlayback)
+                playback.Pause();
+            else
+                RunCommand(TrajectorySession.CommandPause);
         }
 
         public void ResetTrajectory()
         {
-            Trajectory.Reset();
+            if (InLocalPlayback)
+                playback.Reset();
+            else
+                RunCommand(TrajectorySession.CommandReset);
         }
 
         public void StepForwardTrajectory()
         {
-            Trajectory.Step();
+            if (InLocalPlayback)
+                playback.StepOneFrame();
+            else
+                RunCommand(TrajectorySession.CommandStep);
         }
 
 
@@ -216,22 +532,11 @@ namespace NanoverImd
         /// </summary>
         public void ResetBox()
         {
-            var calibPose = application.CalibratedSpace
-                                       .TransformPoseWorldToCalibrated(Transformation.Identity);
-            Multiplayer.SimulationPose.UpdateValueWithLock(calibPose);
-        }
+            var transformation = Transformation.Identity;
+            transformation.Scale.x *= -1f;
 
-        /// <summary>
-        /// Run the radial orientation command on the server. This generates
-        /// shared state values that suggest relative origin positions for all
-        /// connected users.
-        /// </summary>
-        public void RunRadialOrientation()
-        {
-            Trajectory.RunCommand(
-                CommandRadiallyOrient, 
-                new Dictionary<string, object> { ["radius"] = .01 }
-            );
+            var calibPose = application.CalibratedSpace.TransformPoseWorldToCalibrated(transformation);
+            Multiplayer.Transforms.UpdateValue("simulation", calibPose, parent: "root");
         }
     }
 }

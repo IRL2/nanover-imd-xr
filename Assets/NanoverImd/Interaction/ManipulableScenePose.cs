@@ -1,11 +1,11 @@
-using Nanover.Core.Async;
+using Cysharp.Threading.Tasks;
 using Nanover.Core.Math;
 using Nanover.Frontend.Manipulation;
 using Nanover.Frontend.XR;
-using Nanover.Grpc.Multiplayer;
+using Nanover.Network.Multiplayer;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using UnityEngine;
 
 namespace NanoverImd.Interaction
@@ -17,7 +17,11 @@ namespace NanoverImd.Interaction
     /// </summary>
     public class ManipulableScenePose
     {
-        private readonly Transform sceneTransform;
+        private const float MinScale = 0.01f;
+        private const float MaxScale = 10f;
+        private const float MaxOffset = 10f;
+
+        private readonly Transform simulationTransform;
         private readonly ManipulableTransform manipulable;
         private readonly MultiplayerSession multiplayer;
         private readonly PhysicallyCalibratedSpace calibratedSpace;
@@ -27,21 +31,41 @@ namespace NanoverImd.Interaction
 
         public bool CurrentlyEditingScene => manipulations.Any();
 
-        public ManipulableScenePose(Transform sceneTransform,
+        public ManipulableScenePose(Transform simulationTransform,
                                     MultiplayerSession multiplayer,
                                     PhysicallyCalibratedSpace calibratedSpace)
         {
-            this.sceneTransform = sceneTransform;
+            this.simulationTransform = simulationTransform;
             this.multiplayer = multiplayer;
             this.calibratedSpace = calibratedSpace;
-            manipulable = new ManipulableTransform(sceneTransform);
-            this.multiplayer.SimulationPose.LockRejected += SimulationPoseLockRejected;
-            this.multiplayer.SimulationPose.RemoteValueChanged +=
-                RemoteSimulationPoseChanged;
-
+            manipulable = new ManipulableTransform(simulationTransform);
             calibratedSpace.CalibrationChanged += RemoteSimulationPoseChanged;
 
-            Update().AwaitInBackground();
+            this.multiplayer.Transforms.KeyUpdated += OnRemoteTransformChanged;
+
+            Update().Forget();
+
+            async UniTask Update()
+            {
+                while (true)
+                {
+                    if (CurrentlyEditingScene && multiplayer.IsOpen)
+                    {
+                        var worldPose = Transformation.FromTransformRelativeToWorld(simulationTransform);
+                        ClampToSensibleValues(ref worldPose);
+                        var simulationPose = calibratedSpace.TransformPoseWorldToCalibrated(worldPose);
+                        multiplayer.Transforms.UpdateValue("transform.simulation", simulationPose, parent: "root");
+                    }
+
+                    await UniTask.DelayFrame(1);
+                }
+            }
+        }
+
+        private void OnRemoteTransformChanged(string key)
+        {
+            if (key == "transform.simulation")
+                RemoteSimulationPoseChanged();
         }
 
         /// <summary>
@@ -57,34 +81,15 @@ namespace NanoverImd.Interaction
         }
 
         /// <summary>
-        /// Handler for if the simulation pose lock is rejected.
-        /// </summary>
-        /// <remarks>
-        /// If rejected, the manipulation is ended, and the simulation pose is set to the latest pose received, ignoring any user input. 
-        /// </remarks>
-        private void SimulationPoseLockRejected()
-        {
-            EndAllManipulations();
-            CopyMultiplayerPoseToLocal();
-        }
-
-        /// <summary>
         /// Copy the pose stored in the multiplayer to the current scene transform.
         /// </summary>
         private void CopyMultiplayerPoseToLocal()
         {
-            var remotePose = multiplayer.SimulationPose.Value;
+            if (!multiplayer.Transforms.TryGetValue("simulation", out var remote))
+                return;
 
-            // TODO: this is necessary because the default value of multiplayer.SimulationPose 
-            // is degenerate (0 scale) and there seems to be no way to tell if the remote value has
-            // been set yet or is default
-            if (remotePose.Scale.x <= 0.001f)
-            {
-                remotePose = new Transformation(Vector3.zero, Quaternion.identity, Vector3.one);
-            }
-
-            var worldPose = calibratedSpace.TransformPoseCalibratedToWorld(remotePose);
-            worldPose.CopyToTransformRelativeToParent(sceneTransform);
+            var worldPose = calibratedSpace.TransformPoseCalibratedToWorld(remote.Transformation);
+            worldPose.CopyToTransformRelativeToParent(simulationTransform);
         }
 
         /// <summary>
@@ -113,42 +118,28 @@ namespace NanoverImd.Interaction
             // If manipulations are over, then release the lock.
             if (!CurrentlyEditingScene && multiplayer.IsOpen)
             {
-                multiplayer.SimulationPose.ReleaseLock();
                 CopyMultiplayerPoseToLocal();
             }
         }
 
-        private async Task Update()
-        {
-            while (true)
-            {
-                if (CurrentlyEditingScene && multiplayer.IsOpen)
-                {
-                    var worldPose = Transformation.FromTransformRelativeToParent(sceneTransform);
-                    ClampToSensibleValues(worldPose);
-                    var calibPose = calibratedSpace.TransformPoseWorldToCalibrated(worldPose);
-                    multiplayer.SimulationPose.UpdateValueWithLock(calibPose);
-                }
-
-                await Task.Delay(10);
-            }
-        }
-
-        private void ClampToSensibleValues(Transformation worldPose)
+        private void ClampToSensibleValues(ref Transformation worldPose)
         {
             if (float.IsNaN(worldPose.Position.x)
              || float.IsNaN(worldPose.Position.y)
              || float.IsNaN(worldPose.Position.z))
                 worldPose.Position = Vector3.zero;
-            worldPose.Position = Vector3.ClampMagnitude(worldPose.Position, 100f);
-            
-            if (float.IsNaN(worldPose.Scale.x)
-             || float.IsNaN(worldPose.Scale.y)
-             || float.IsNaN(worldPose.Scale.z))
-                worldPose.Scale = Vector3.one;
-            worldPose.Scale.x = Mathf.Clamp(worldPose.Scale.x, 0.001f, 1000f);
-            worldPose.Scale.y = Mathf.Clamp(worldPose.Scale.y, 0.001f, 1000f);
-            worldPose.Scale.z = Mathf.Clamp(worldPose.Scale.z, 0.001f, 1000f);
+            worldPose.Position = Vector3.ClampMagnitude(worldPose.Position, MaxOffset);
+
+            var scale = Mathf.Clamp(Mathf.Abs(worldPose.Scale.x), MinScale, MaxScale);
+
+            if (float.IsNaN(scale))
+                worldPose.Scale = new Vector3(-1f, 1f, 1f);
+            else
+                worldPose.Scale = new Vector3(
+                    scale * Mathf.Sign(worldPose.Scale.x),
+                    scale * Mathf.Sign(worldPose.Scale.y),
+                    scale * Mathf.Sign(worldPose.Scale.z)
+                );
         }
 
         private void EndAllManipulations()
