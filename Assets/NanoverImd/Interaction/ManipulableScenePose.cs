@@ -23,7 +23,7 @@ namespace NanoverImd.Interaction
         private const float MaxScale = 10f;
         private const float MaxOffset = 10f;
 
-        private readonly Transform sceneTransform;
+        private readonly Transform simulationTransform;
         private readonly ManipulableTransform manipulable;
         private readonly MultiplayerSession multiplayer;
         private readonly PhysicallyCalibratedSpace calibratedSpace;
@@ -33,14 +33,14 @@ namespace NanoverImd.Interaction
 
         public bool CurrentlyEditingScene => manipulations.Any();
 
-        public ManipulableScenePose(Transform sceneTransform,
+        public ManipulableScenePose(Transform simulationTransform,
                                     MultiplayerSession multiplayer,
                                     PhysicallyCalibratedSpace calibratedSpace)
         {
-            this.sceneTransform = sceneTransform;
+            this.simulationTransform = simulationTransform;
             this.multiplayer = multiplayer;
             this.calibratedSpace = calibratedSpace;
-            manipulable = new ManipulableTransform(sceneTransform);
+            manipulable = new ManipulableTransform(simulationTransform);
             this.multiplayer.SimulationPose.LockRejected += SimulationPoseLockRejected;
             this.multiplayer.SimulationPose.RemoteValueChanged +=
                 RemoteSimulationPoseChanged;
@@ -53,17 +53,10 @@ namespace NanoverImd.Interaction
             {
                 while (true)
                 {
-                    if (CurrentlyEditingScene)
+                    if (CurrentlyEditingScene && multiplayer.IsOpen)
                     {
-                        var worldPose = Transformation.FromTransformRelativeToParent(sceneTransform);
-
-                        ClampToSensibleValues(ref worldPose);
-                        worldPose.CopyToTransformRelativeToParent(sceneTransform);
-
-                        var calibPose = calibratedSpace.TransformPoseWorldToCalibrated(worldPose);
-                        
-                        if (multiplayer.IsOpen)
-                            multiplayer.SimulationPose.UpdateValueWithLock(calibPose);
+                        var simulationPose = calibratedSpace.TransformPoseWorldToCalibrated(Transformation.FromTransformRelativeToWorld(simulationTransform));
+                        multiplayer.Transforms.UpdateValue("transform.simulation", simulationPose, parent: "root");
                     }
 
                     await UniTask.DelayFrame(1);
@@ -100,18 +93,11 @@ namespace NanoverImd.Interaction
         /// </summary>
         private void CopyMultiplayerPoseToLocal()
         {
-            var remotePose = multiplayer.SimulationPose.Value;
+            if (!multiplayer.Transforms.TryGetValue("simulation", out var remote))
+                return;
 
-            // TODO: this is necessary because the default value of multiplayer.SimulationPose 
-            // is degenerate (0 scale) and there seems to be no way to tell if the remote value has
-            // been set yet or is default
-            if (Mathf.Abs(remotePose.Scale.x) <= 0.001f)
-            {
-                remotePose = new Transformation(Vector3.zero, Quaternion.identity, Vector3.one);
-            }
-
-            var worldPose = calibratedSpace.TransformPoseCalibratedToWorld(remotePose);
-            worldPose.CopyToTransformRelativeToParent(sceneTransform);
+            var worldPose = calibratedSpace.TransformPoseCalibratedToWorld(remote.Transformation);
+            worldPose.CopyToTransformRelativeToParent(simulationTransform);
         }
 
         /// <summary>

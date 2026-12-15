@@ -33,11 +33,8 @@ namespace NanoverImd
     {
         private const string CommandRadiallyOrient = "multiuser/radially-orient-origins";
 
-        /// <summary>
-        /// The transform that represents the box that contains the simulation.
-        /// </summary>
         [SerializeField]
-        private Transform simulationSpaceTransform;
+        private NanoverImdTransformsManager transformsManager;
 
         /// <summary>
         /// The transform that represents the actual simulation.
@@ -342,7 +339,7 @@ namespace NanoverImd
 
             Interactions = new ParticleInteractionCollection(Multiplayer);
             
-            ManipulableSimulationSpace = new ManipulableScenePose(simulationSpaceTransform,
+            ManipulableSimulationSpace = new ManipulableScenePose(rightHandedSimulationSpace,
                                                                   Multiplayer,
                                                                   application.CalibratedSpace);
 

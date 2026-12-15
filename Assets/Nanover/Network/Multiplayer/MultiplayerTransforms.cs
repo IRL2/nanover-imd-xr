@@ -1,5 +1,6 @@
 ﻿using Nanover.Core.Math;
 using System.Runtime.Serialization;
+using UnityEngine;
 
 namespace Nanover.Network.Multiplayer
 {
@@ -7,6 +8,16 @@ namespace Nanover.Network.Multiplayer
     {
         public MultiplayerTransforms(MultiplayerSession session) : base(session)
         {
+        }
+
+        public void UpdateValue(string key, Transformation transformation, string parent)
+        {
+            UpdateValue(key, new MultiplayerTransform
+            {
+                ID = key,
+                Transformation = transformation,
+                Parent = "root",
+            });
         }
 
         protected override string KeyPrefix => "transform.";

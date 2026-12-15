@@ -44,6 +44,15 @@ namespace NanoverImd
             Refresh();
         }
 
+        [ContextMenu("SendLocalSimulationPose")]
+        public void SendLocalSimulationPose()
+        {
+            var simulationPose = application.CalibratedSpace.TransformPoseWorldToCalibrated(
+                Transformation.FromTransformRelativeToWorld(simulationParent)
+            );
+            nanover.Multiplayer.Transforms.UpdateValue("transform.simulation", simulationPose, parent: "root");
+        }
+
         public Transform GetTransform(string id)
         {
             return id2transform.TryGetValue(id ?? "", out var transform) ? transform : defaultParent;
@@ -73,14 +82,6 @@ namespace NanoverImd
             id2transform["simulation"] = simulationParent;
 
             transforms.MapConfig(nanover.Multiplayer.Transforms.Values, UpdateTransformParent);
-
-            // can't decide what this is called
-            id2transform["root"] = calibratedParent;
-            id2transform["shared"] = calibratedParent;
-            id2transform["calibrated"] = calibratedParent;
-
-            // overwrite with local so box movement is fluid
-            id2transform["simulation"] = simulationParent;
 
             void UpdateTransformMatrix(MultiplayerTransform transform, GameObject go)
             {
