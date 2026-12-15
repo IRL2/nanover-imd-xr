@@ -141,12 +141,16 @@ namespace NanoverImd.Interaction
                 worldPose.Position = Vector3.zero;
             worldPose.Position = Vector3.ClampMagnitude(worldPose.Position, MaxOffset);
 
-            var scale = Mathf.Clamp(worldPose.Scale.x, MinScale, MaxScale);
+            var scale = Mathf.Clamp(Mathf.Abs(worldPose.Scale.x), MinScale, MaxScale);
 
             if (float.IsNaN(scale))
-                scale = 1f;
-
-            worldPose.Scale = Vector3.one * scale;
+                worldPose.Scale = new Vector3(-1f, 1f, 1f);
+            else
+                worldPose.Scale = new Vector3(
+                    scale * Mathf.Sign(worldPose.Scale.x),
+                    scale * Mathf.Sign(worldPose.Scale.y),
+                    scale * Mathf.Sign(worldPose.Scale.z)
+                );
         }
 
         private void EndAllManipulations()
