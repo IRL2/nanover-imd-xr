@@ -31,14 +31,6 @@ namespace NanoverImd
 
     public class NanoverImdSimulation : MonoBehaviour, WebSocketMessageSource
     {
-        private const string CommandRadiallyOrient = "multiuser/radially-orient-origins";
-
-        /// <summary>
-        /// The transform that represents the box that contains the simulation.
-        /// </summary>
-        [SerializeField]
-        private Transform simulationSpaceTransform;
-
         /// <summary>
         /// The transform that represents the actual simulation.
         /// </summary>
@@ -342,7 +334,7 @@ namespace NanoverImd
 
             Interactions = new ParticleInteractionCollection(Multiplayer);
             
-            ManipulableSimulationSpace = new ManipulableScenePose(simulationSpaceTransform,
+            ManipulableSimulationSpace = new ManipulableScenePose(rightHandedSimulationSpace,
                                                                   Multiplayer,
                                                                   application.CalibratedSpace);
 
@@ -540,22 +532,11 @@ namespace NanoverImd
         /// </summary>
         public void ResetBox()
         {
-            var calibPose = application.CalibratedSpace
-                                       .TransformPoseWorldToCalibrated(Transformation.Identity);
-            Multiplayer.SimulationPose.UpdateValueWithLock(calibPose);
-        }
+            var transformation = Transformation.Identity;
+            transformation.Scale.x *= -1f;
 
-        /// <summary>
-        /// Run the radial orientation command on the server. This generates
-        /// shared state values that suggest relative origin positions for all
-        /// connected users.
-        /// </summary>
-        public void RunRadialOrientation()
-        {
-            RunCommand(
-                CommandRadiallyOrient, 
-                new Dictionary<string, object> { ["radius"] = .01 }
-            );
+            var calibPose = application.CalibratedSpace.TransformPoseWorldToCalibrated(transformation);
+            Multiplayer.Transforms.UpdateValue("simulation", calibPose, parent: "root");
         }
     }
 }

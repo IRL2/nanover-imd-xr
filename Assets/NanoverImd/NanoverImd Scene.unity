@@ -1020,7 +1020,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 92531327}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: -1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1031,7 +1031,7 @@ Transform:
   - {fileID: 1924537625}
   - {fileID: 765365845}
   - {fileID: 1270324916}
-  m_Father: {fileID: 1946000298}
+  m_Father: {fileID: 431384313}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &100619000
 GameObject:
@@ -8908,8 +8908,8 @@ Transform:
   - {fileID: 185265282}
   - {fileID: 1042607094}
   - {fileID: 507066173}
-  - {fileID: 1946000298}
   - {fileID: 1050288294}
+  - {fileID: 92531328}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &431384314
@@ -8936,7 +8936,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3311f135d0603024896bf9aac049e466, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  simulationSpaceTransform: {fileID: 1946000298}
+  transformsManager: {fileID: 777422673}
   rightHandedSimulationSpace: {fileID: 92531328}
   interactableScene: {fileID: 54429685}
   application: {fileID: 544060994}
@@ -25664,38 +25664,6 @@ SkinnedMeshRenderer:
     m_Center: {x: -3.5085695, y: 0.08475034, z: -0.17565808}
     m_Extent: {x: 0.10651159, y: 0.18774159, z: 0.45612463}
   m_DirtyAABB: 0
---- !u!1 &1946000297
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1946000298}
-  m_Layer: 0
-  m_Name: Simulation Space
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1946000298
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1946000297}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.0766202, y: 0.97662246, z: -0.06519765, w: 0.1899664}
-  m_LocalPosition: {x: -0.301892, y: 1.1193479, z: 0.3127647}
-  m_LocalScale: {x: 0.09886241, y: 0.09886241, z: 0.09886241}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 92531328}
-  m_Father: {fileID: 431384313}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1950252669
 GameObject:
   m_ObjectHideFlags: 0

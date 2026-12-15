@@ -97,6 +97,25 @@ namespace Nanover.Network.Multiplayer
             return multiplayerState[key];
         }
 
+        public bool TryGetValue(string key, out TItem value)
+        {
+            key = ValidateKey(key);
+            if (localRemovals.ContainsKey(key))
+            {
+                value = default;
+                return false;
+            }
+            else if (localChanges.ContainsKey(key))
+            {
+                value = localChanges[key].Item2;
+                return true;
+            }
+            else
+            {
+                return multiplayerState.TryGetValue(key, out value);
+            }
+        }
+
         /// <summary>
         /// Collection of all keys currently in the collection, taking into account local
         /// changes and removals which may not have been acknowledged by the server yet.
@@ -128,7 +147,7 @@ namespace Nanover.Network.Multiplayer
                     yield return GetValue(key);
             }
         }
-        
+
         /// <summary>
         /// Update a value with the given key using the provided value.
         /// </summary>
