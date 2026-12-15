@@ -7313,7 +7313,7 @@ MonoBehaviour:
   simulation: {fileID: 431384315}
   notifiedController: {fileID: 1083629888}
   otherController: {fileID: 971855733}
-  remoteAudioManager: {fileID: 1840050955}
+  resources: {fileID: 1840050954}
   audioSource: {fileID: 289581465}
 --- !u!82 &289581465
 AudioSource:
@@ -8936,7 +8936,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3311f135d0603024896bf9aac049e466, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  transformsManager: {fileID: 777422673}
   rightHandedSimulationSpace: {fileID: 92531328}
   interactableScene: {fileID: 54429685}
   application: {fileID: 544060994}
@@ -10397,7 +10396,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-      - m_Target: {fileID: 1840050954}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: NanoverImd.NanoverImdRemoteTexturesManager, NanoverImd
         m_MethodName: Clear
         m_Mode: 1
@@ -10409,7 +10408,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-      - m_Target: {fileID: 1840050955}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: NanoverImd.NanoverImdRemoteAudioManager, NanoverImd
         m_MethodName: Clear
         m_Mode: 1
@@ -10421,7 +10420,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-      - m_Target: {fileID: 1840050956}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: NanoverImd.NanoverImdRemoteDataManager, NanoverImd
         m_MethodName: Clear
         m_Mode: 1
@@ -16766,7 +16765,7 @@ MonoBehaviour:
   application: {fileID: 544060994}
   nanover: {fileID: 431384315}
   transforms: {fileID: 777422673}
-  textures: {fileID: 1840050954}
+  resources: {fileID: 1840050954}
   shapeTemplate: {fileID: 679653415}
   shapeMeshes:
   - shape: sphere
@@ -24470,9 +24469,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1840050953}
-  - component: {fileID: 1840050956}
   - component: {fileID: 1840050954}
-  - component: {fileID: 1840050955}
   m_Layer: 0
   m_Name: Remote Resources
   m_TagString: Untagged
@@ -24504,42 +24501,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 1840050952}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9dc12466f1c1bde47b5271fce7ef0d72, type: 3}
+  m_Script: {fileID: 11500000, guid: 6043b44498f6c204ebdc45805649579b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: NanoverImd::NanoverImd.NanoverImdTransformsManager
-  application: {fileID: 544060994}
+  m_EditorClassIdentifier: NanoverImd::NanoverImd.NanoverImdRemoteResourcesManager
   nanover: {fileID: 431384315}
-  remoteDataManager: {fileID: 1840050956}
---- !u!114 &1840050955
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1840050952}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 27f237f0643751147ad3bccbe5c6e236, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: NanoverImd::NanoverImd.NanoverImdRemoteAudioManager
-  application: {fileID: 544060994}
-  nanover: {fileID: 431384315}
-  remoteDataManager: {fileID: 1840050956}
-  fallback: {fileID: 8300000, guid: 5c19112d3e0367447987c641fa6c13ad, type: 3}
---- !u!114 &1840050956
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1840050952}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: df3c1692c42898043b2a73d53d1a5a7c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: NanoverImd::NanoverImd.NanoverImdRemoteDataManager
-  application: {fileID: 544060994}
-  nanover: {fileID: 431384315}
+  audioFallback: {fileID: 8300000, guid: 5c19112d3e0367447987c641fa6c13ad, type: 3}
 --- !u!1 &1842598312
 GameObject:
   m_ObjectHideFlags: 0

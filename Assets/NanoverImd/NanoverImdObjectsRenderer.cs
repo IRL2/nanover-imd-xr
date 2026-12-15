@@ -41,7 +41,7 @@ namespace NanoverImd
         private NanoverImdTransformsManager transforms;
 
         [SerializeField]
-        private NanoverImdRemoteTexturesManager textures;
+        private NanoverImdRemoteResourcesManager resources;
 
         [Header("Shapes")]
         [SerializeField]
@@ -209,7 +209,7 @@ namespace NanoverImd
                 model.transform.localPosition = sprite.Position;
 
                 image.transform.localScale = Vector3.one * sprite.Size;
-                image.texture = textures.GetTexture(sprite.Texture);
+                image.texture = resources.GetTexture(sprite.Texture);
                 image.color = sprite.Color;
                 image.SetNativeSize();
 
