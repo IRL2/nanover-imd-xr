@@ -40,16 +40,7 @@ namespace Nanover.Network.Multiplayer
             Transforms = new MultiplayerTransforms(this);
             PlayAreas = new PlayAreaCollection(this);
             PlayOrigins = new PlayOriginCollection(this);
-
-            SimulationPose =
-                new MultiplayerResource<Transformation>(this, SimulationPoseKey, PoseFromObject,
-                                                        PoseToObject);
         }
-
-        /// <summary>
-        /// The transformation of the simulation box.
-        /// </summary>
-        public readonly MultiplayerResource<Transformation> SimulationPose;
 
         /// <summary>
         /// Dictionary of the currently known shared state.
@@ -157,7 +148,9 @@ namespace Nanover.Network.Multiplayer
         {
             openedFake = true;
             MultiplayerJoined?.Invoke();
-            SimulationPose.Reset(Transformation.Identity);
+            var simulationPose = Transformation.Identity;
+            simulationPose.Scale.x *= -1;
+            Transforms.UpdateValue("simulation", simulationPose, "root");
         }
 
         public void OpenClient(WebSocketMessageSource source, Func<Message, UniTask> SendMessage)

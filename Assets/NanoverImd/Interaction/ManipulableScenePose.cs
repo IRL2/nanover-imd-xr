@@ -1,5 +1,4 @@
 using Cysharp.Threading.Tasks;
-using Nanover.Core.Async;
 using Nanover.Core.Math;
 using Nanover.Frontend.Manipulation;
 using Nanover.Frontend.XR;
@@ -7,7 +6,6 @@ using Nanover.Network.Multiplayer;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using UnityEngine;
 
 namespace NanoverImd.Interaction
@@ -41,11 +39,9 @@ namespace NanoverImd.Interaction
             this.multiplayer = multiplayer;
             this.calibratedSpace = calibratedSpace;
             manipulable = new ManipulableTransform(simulationTransform);
-            this.multiplayer.SimulationPose.LockRejected += SimulationPoseLockRejected;
-            this.multiplayer.SimulationPose.RemoteValueChanged +=
-                RemoteSimulationPoseChanged;
-
             calibratedSpace.CalibrationChanged += RemoteSimulationPoseChanged;
+
+            this.multiplayer.Transforms.KeyUpdated += OnRemoteTransformChanged;
 
             Update().Forget();
 
@@ -66,6 +62,12 @@ namespace NanoverImd.Interaction
             }
         }
 
+        private void OnRemoteTransformChanged(string key)
+        {
+            if (key == "transform.simulation")
+                RemoteSimulationPoseChanged();
+        }
+
         /// <summary>
         /// Callback for when the simulation pose value is changed in the multiplayer dictionary.
         /// </summary>
@@ -76,18 +78,6 @@ namespace NanoverImd.Interaction
             {
                 CopyMultiplayerPoseToLocal();
             }
-        }
-
-        /// <summary>
-        /// Handler for if the simulation pose lock is rejected.
-        /// </summary>
-        /// <remarks>
-        /// If rejected, the manipulation is ended, and the simulation pose is set to the latest pose received, ignoring any user input. 
-        /// </remarks>
-        private void SimulationPoseLockRejected()
-        {
-            EndAllManipulations();
-            CopyMultiplayerPoseToLocal();
         }
 
         /// <summary>

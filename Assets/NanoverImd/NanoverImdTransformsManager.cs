@@ -44,15 +44,6 @@ namespace NanoverImd
             Refresh();
         }
 
-        [ContextMenu("SendLocalSimulationPose")]
-        public void SendLocalSimulationPose()
-        {
-            var simulationPose = application.CalibratedSpace.TransformPoseWorldToCalibrated(
-                Transformation.FromTransformRelativeToWorld(simulationParent)
-            );
-            nanover.Multiplayer.Transforms.UpdateValue("transform.simulation", simulationPose, parent: "root");
-        }
-
         public Transform GetTransform(string id)
         {
             return id2transform.TryGetValue(id ?? "", out var transform) ? transform : defaultParent;

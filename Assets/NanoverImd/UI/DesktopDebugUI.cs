@@ -122,9 +122,6 @@ namespace NanoverImd
 
                 if (!application.ColocateLighthouses)
                 {
-                    if (GUILayout.Button("Reset Radial Orientation"))
-                        simulation.RunRadialOrientation();
-
                     GUILayout.Label("Radial Displacement");
                     application.PlayAreaRadialDisplacementFactor = GUILayout.HorizontalSlider(application.PlayAreaRadialDisplacementFactor, 0f, 1f);
                     GUILayout.Label("Rotation Correction");

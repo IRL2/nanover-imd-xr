@@ -147,7 +147,7 @@ namespace Nanover.Network.Multiplayer
                     yield return GetValue(key);
             }
         }
-        
+
         /// <summary>
         /// Update a value with the given key using the provided value.
         /// </summary>
