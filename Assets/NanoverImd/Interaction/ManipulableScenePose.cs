@@ -118,7 +118,6 @@ namespace NanoverImd.Interaction
             // If manipulations are over, then release the lock.
             if (!CurrentlyEditingScene && multiplayer.IsOpen)
             {
-                multiplayer.SimulationPose.ReleaseLock();
                 CopyMultiplayerPoseToLocal();
             }
         }
