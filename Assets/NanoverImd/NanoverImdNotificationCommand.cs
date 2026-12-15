@@ -20,7 +20,7 @@ namespace NanoverImd
         [SerializeField]
         private VrController otherController;
         [SerializeField]
-        private NanoverImdRemoteAudioManager remoteAudioManager;
+        private NanoverImdRemoteResourcesManager resources;
         [SerializeField]
         private AudioSource audioSource;
 #pragma warning restore 0649
@@ -61,7 +61,7 @@ namespace NanoverImd
 
                 if (args.GetValueOrDefault<string>("audio") is string resourceId)
                 {
-                    var clip = remoteAudioManager.GetAudioClip(resourceId);
+                    var clip = resources.GetAudioClip(resourceId);
 
                     if (right)
                         notifiedController.PlayAudioClip(clip);
@@ -74,9 +74,9 @@ namespace NanoverImd
                 if (args.ContainsKey("haptic"))
                 {
                     if (right)
-                        InputDeviceCharacteristics.Right.GetFirstDevice().SendHapticImpulse(0, 1, .5f);
+                        InputDeviceCharacteristics.Right.GetFirstDevice().SendHapticImpulse(0, .3f, .03f);
                     if (left)
-                        InputDeviceCharacteristics.Left.GetFirstDevice().SendHapticImpulse(0, 1, .5f);
+                        InputDeviceCharacteristics.Left.GetFirstDevice().SendHapticImpulse(0, .3f, .03f);
                 }
 
                 return null;
