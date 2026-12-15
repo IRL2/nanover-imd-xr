@@ -55,7 +55,9 @@ namespace NanoverImd.Interaction
                 {
                     if (CurrentlyEditingScene && multiplayer.IsOpen)
                     {
-                        var simulationPose = calibratedSpace.TransformPoseWorldToCalibrated(Transformation.FromTransformRelativeToWorld(simulationTransform));
+                        var worldPose = Transformation.FromTransformRelativeToWorld(simulationTransform);
+                        ClampToSensibleValues(ref worldPose);
+                        var simulationPose = calibratedSpace.TransformPoseWorldToCalibrated(worldPose);
                         multiplayer.Transforms.UpdateValue("transform.simulation", simulationPose, parent: "root");
                     }
 
